@@ -1010,9 +1010,9 @@
   function fileToResizedDataURL(file,maxW,qual){ return new Promise((res,rej)=>{ const img=new Image();
     img.onload=()=>{ const sc=Math.min(1,maxW/img.width); const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc)); c.getContext("2d").drawImage(img,0,0,c.width,c.height); try{ URL.revokeObjectURL(img.src); }catch(e){} try{ res(c.toDataURL("image/jpeg",qual)); }catch(e){ rej(e); } };
     img.onerror=()=>rej(new Error("img")); img.src=URL.createObjectURL(file); }); }
-  function detectDuration(url,isVideo){ return new Promise(res=>{ const el=isVideo?document.createElement("video"):new Audio(); el.preload="metadata";
-    el.onloadedmetadata=()=>{ const d=Math.round(el.duration||0); try{ URL.revokeObjectURL(url); }catch(e){} res(isFinite(d)?d:0); };
-    el.onerror=()=>res(0); el.src=url; }); }
+  function detectDuration(url,isVideo){ return new Promise(res=>{ let done=false; const fin=v=>{ if(done) return; done=true; try{ URL.revokeObjectURL(url); }catch(e){} res(v); }; const el=isVideo?document.createElement("video"):new Audio(); el.preload="metadata";
+    el.onloadedmetadata=()=>{ const d=Math.round(el.duration||0); fin(isFinite(d)?d:0); };
+    el.onerror=()=>fin(0); el.src=url; setTimeout(()=>fin(0),12000); }); }
   // آپلود مستقیم روی هاست از داخل برنامه (از طریق فایل upload.php روی هاست)
   function hostCfg(){ return {url:(localStorage.getItem("nava-hostUrl")||"").trim(), secret:localStorage.getItem("nava-hostSecret")||""}; }
   function uploadToHost(file,folder,onProg){
@@ -1120,7 +1120,7 @@
       <label>متن شعر<textarea data-f="lyric" rows="3" placeholder="متن شعر این آهنگ">${esc(tr.lyric||"")}</textarea></label>
       <label>رنگ کاور</label>
       <div class="bgPick">${TRACK_COLORS.map(c=>`<button class="sw${tr.c===c?" on":""}" data-ec="${c}" style="background:${c}"></button>`).join("")}</div>
-      <div class="admPhoto">${(tr.coverUrl||tr.cover)?`<img src="${tr.coverUrl||tr.cover}">`:`<div class="noImg">بدون کاور</div>`}<span><button data-ecover="1">آپلود کاور</button><button data-ehostcover="1">آپلود کاور روی هاست</button>${(tr.cover||tr.coverUrl)?` <button data-ermcover="1">حذف</button>`:""}</span></div>
+      <div class="admPhoto">${(tr.coverUrl||tr.cover)?`<img src="${tr.coverUrl||tr.cover}">`:`<div class="noImg">بدون کاور</div>`}<span><button data-ecover="1">آپلود کاور</button><button data-ehostcover="1">آپلود کاور روی هاست</button>${(tr.cover||tr.coverUrl)?` <button data-ermcover="1">حذف</button>`:""}${tr.coverUrl?`<br><a href="${esc(tr.coverUrl)}" target="_blank" rel="noopener" dir="ltr" style="color:#4da3ff;font-size:11px;word-break:break-all">${esc(tr.coverUrl)}</a>`:""}</span></div>
       <input type="file" id="edCoverFile" accept="image/*" hidden>
       <input type="file" id="edHostCoverFile" accept="image/*" hidden>
       <label>فایل صوتی (آفلاین داخل گوشی)</label>
@@ -1129,7 +1129,7 @@
       <input type="file" id="edAudioFile" accept="audio/*" hidden>
       <input type="file" id="edHostFile" accept="audio/*" hidden>
       <label>لینک مستقیم صوت روی هاست (با اینترنت پخش می‌شود)<input data-f="audioUrl" dir="ltr" value="${esc(tr.audioUrl||"")}" placeholder="https://domain.com/audio/song.mp3"></label>
-      <div class="admMedia">${tr.audioUrl?`<span>✓ لینک هاست ثبت شده</span><span><button data-eurltest="1">تست لینک و ثبت مدت</button> <button data-eurlrm="1">حذف لینک</button></span>`:`<span>لینکی نیست — اگر خالی بماند فقط فایل گوشی پخش می‌شود</span><span><button data-eurltest="1">تست لینک و ثبت مدت</button></span>`}</div>
+      <div class="admMedia">${tr.audioUrl?`<span>✓ لینک هاست ثبت شده<br><a href="${esc(tr.audioUrl)}" target="_blank" rel="noopener" dir="ltr" style="color:#4da3ff;font-size:11px;word-break:break-all">${esc(tr.audioUrl)}</a></span><span><button data-eurltest="1">تست لینک و ثبت مدت</button> <button data-eurlrm="1">حذف لینک</button></span>`:`<span>لینکی نیست — اگر خالی بماند فقط فایل گوشی پخش می‌شود</span><span><button data-eurltest="1">تست لینک و ثبت مدت</button></span>`}</div>
       <div class="admRowBtns"><button data-edel="1" class="danger">حذف این آهنگ</button></div>
     </div>`);
     const form=$("admForm");
@@ -1224,7 +1224,7 @@
       <input type="file" id="edVideoFile" accept="video/*" hidden>
       <input type="file" id="edHostVideo" accept="video/*" hidden>
       <label>لینک مستقیم ویدیو روی هاست (با اینترنت پخش می‌شود)<input data-f="videoUrl" dir="ltr" value="${esc(v.videoUrl||"")}" placeholder="https://domain.com/video/film.mp4"></label>
-      <div class="admMedia">${v.videoUrl?`<span>✓ لینک هاست ثبت شده</span><span><button data-evurltest="1">تست لینک و ثبت مدت</button> <button data-evurlrm="1">حذف لینک</button></span>`:`<span>لینکی نیست — اگر خالی بماند فقط فایل گوشی پخش می‌شود</span><span><button data-evurltest="1">تست لینک و ثبت مدت</button></span>`}</div>
+      <div class="admMedia">${v.videoUrl?`<span>✓ لینک هاست ثبت شده<br><a href="${esc(v.videoUrl)}" target="_blank" rel="noopener" dir="ltr" style="color:#4da3ff;font-size:11px;word-break:break-all">${esc(v.videoUrl)}</a></span><span><button data-evurltest="1">تست لینک و ثبت مدت</button> <button data-evurlrm="1">حذف لینک</button></span>`:`<span>لینکی نیست — اگر خالی بماند فقط فایل گوشی پخش می‌شود</span><span><button data-evurltest="1">تست لینک و ثبت مدت</button></span>`}</div>
       <video id="edVideoPrev" controls playsinline preload="metadata"${hasVideo(v)?"":" hidden"}></video>
       <div class="admPhoto">${v.thumb?`<img src="${v.thumb}">`:`<div class="noImg">بدون کاور</div>`}<span><button data-ethumb="1">آپلود کاور</button>${v.thumb?` <button data-ermthumb="1">حذف</button>`:""}</span></div>
       <input type="file" id="edThumbFile" accept="image/*" hidden>
